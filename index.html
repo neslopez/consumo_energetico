@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 5 — Internet y Consumo Energético</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0f1e;
+    --bg2:       #0f1729;
+    --bg3:       #141e35;
+    --panel:     #1a2540;
+    --border:    #2a3a5c;
+    --accent:    #00e5ff;
+    --accent2:   #ff6b35;
+    --accent3:   #39ff14;
+    --warn:      #ffd600;
+    --text:      #e8edf5;
+    --text2:     #8899bb;
+    --text3:     #5a6a8a;
+    --red:       #ff4757;
+    --mono:      'Space Mono', monospace;
+    --display:   'Syne', sans-serif;
+    --body:      'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    overflow: hidden;
+  }
+
+  /* ── GRID DE FONDO ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SLIDES ── */
+  .slides { width: 100%; height: 100vh; position: relative; z-index: 1; }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: 48px 64px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .4s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: all; }
+
+  /* ── NAVEGACIÓN ── */
+  .nav {
+    position: fixed; bottom: 32px; right: 40px;
+    display: flex; align-items: center; gap: 16px;
+    z-index: 100;
+  }
+  .nav-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px 22px;
+    cursor: pointer;
+    border-radius: 4px;
+    letter-spacing: .05em;
+    transition: all .2s;
+  }
+  .nav-btn:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+  .nav-btn:disabled:hover { background: var(--panel); color: var(--accent); border-color: var(--border); }
+
+  .progress {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+    letter-spacing: .08em;
+  }
+
+  /* ── NÚMERO DE SLIDE (esquina) ── */
+  .slide-num {
+    position: fixed; top: 28px; right: 40px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--text3); letter-spacing: .1em;
+    z-index: 100;
+  }
+
+  /* ── ETIQUETA DE SECCIÓN ── */
+  .label {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: .15em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .label::before {
+    content: ''; display: block;
+    width: 28px; height: 1px; background: var(--accent);
+  }
+
+  /* ── TIPOGRAFÍA ── */
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(42px, 6vw, 80px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    color: var(--text);
+  }
+  h1 span.hl { color: var(--accent); }
+  h1 span.hl2 { color: var(--accent2); }
+
+  h2 {
+    font-family: var(--display);
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+
+  h3 {
+    font-family: var(--display);
+    font-size: clamp(20px, 2.5vw, 32px);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  p.lead {
+    font-size: clamp(16px, 1.6vw, 20px);
+    font-weight: 300;
+    color: var(--text2);
+    line-height: 1.7;
+    max-width: 700px;
+  }
+
+  /* ── PANEL / CARD ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 36px;
+  }
+  .card.accent-top { border-top: 3px solid var(--accent); }
+  .card.orange-top { border-top: 3px solid var(--accent2); }
+  .card.green-top  { border-top: 3px solid var(--accent3); }
+  .card.warn-top   { border-top: 3px solid var(--warn); }
+
+  /* ── PREGUNTA INTERACTIVA ── */
+  .question-box {
+    background: var(--bg3);
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 36px 44px;
+    text-align: center;
+    max-width: 860px;
+    width: 100%;
+  }
+  .question-text {
+    font-family: var(--display);
+    font-size: clamp(22px, 3vw, 38px);
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 32px;
+    line-height: 1.25;
+  }
+  .reveal-btn {
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: .1em;
+    padding: 12px 32px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all .25s;
+    text-transform: uppercase;
+  }
+  .reveal-btn:hover { background: var(--accent); color: var(--bg); }
+  .answer-box {
+    margin-top: 28px;
+    background: rgba(0,229,255,.07);
+    border-left: 4px solid var(--accent);
+    padding: 20px 24px;
+    border-radius: 0 6px 6px 0;
+    text-align: left;
+    display: none;
+  }
+  .answer-box.visible { display: block; animation: fadeSlideUp .35s ease; }
+  .answer-text {
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .answer-text strong { color: var(--accent); }
+
+  /* ── DATO IMPACTANTE ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 1000px;
+  }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 24px;
+    text-align: center;
+    opacity: 0; transform: translateY(20px);
+    transition: opacity .4s ease, transform .4s ease;
+    cursor: pointer;
+  }
+  .stat-card.shown { opacity: 1; transform: translateY(0); }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-num {
+    font-family: var(--mono);
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+  .stat-num.cyan  { color: var(--accent); }
+  .stat-num.orange{ color: var(--accent2); }
+  .stat-num.green { color: var(--accent3); }
+  .stat-num.warn  { color: var(--warn); }
+  .stat-label {
+    font-size: 13px; color: var(--text2);
+    line-height: 1.5;
+  }
+  .stat-reveal-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 20px; margin-top: 20px;
+    cursor: pointer; border-radius: 4px;
+    letter-spacing: .06em;
+    transition: all .2s;
+    display: block; margin-left: auto; margin-right: auto;
+  }
+  .stat-reveal-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── DIAGRAMA DE FLUJO ── */
+  .flow {
+    display: flex; align-items: center; gap: 0;
+    flex-wrap: wrap; justify-content: center;
+    max-width: 1100px; width: 100%;
+  }
+  .flow-node {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    text-align: center;
+    min-width: 160px;
+    opacity: 0; transform: scale(.9);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .flow-node.shown { opacity: 1; transform: scale(1); }
+  .flow-node.highlight { border-color: var(--accent2); background: rgba(255,107,53,.08); }
+  .flow-node-icon { font-size: 28px; margin-bottom: 8px; }
+  .flow-node-title {
+    font-family: var(--mono); font-size: 12px;
+    color: var(--accent); letter-spacing: .06em;
+    margin-bottom: 4px;
+  }
+  .flow-node-text { font-size: 13px; color: var(--text2); line-height: 1.4; }
+  .flow-arrow {
+    font-size: 22px; color: var(--border);
+    padding: 0 8px;
+    opacity: 0; transition: opacity .3s ease .1s;
+  }
+  .flow-arrow.shown { opacity: 1; }
+
+  /* ── CONTADOR DE CARBONO ── */
+  .counter-wrap {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 20px;
+    max-width: 800px; width: 100%;
+  }
+  .co2-display {
+    font-family: var(--mono);
+    font-size: clamp(56px, 8vw, 100px);
+    font-weight: 700;
+    color: var(--accent2);
+    letter-spacing: -.03em;
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(255,107,53,.4);
+  }
+  .co2-unit {
+    font-family: var(--mono); font-size: 18px;
+    color: var(--text2); letter-spacing: .1em;
+  }
+  .co2-activities {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    justify-content: center; max-width: 780px;
+  }
+  .co2-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--body); font-size: 14px;
+    padding: 10px 20px;
+    cursor: pointer; border-radius: 6px;
+    transition: all .2s;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 3px;
+  }
+  .co2-btn:hover { border-color: var(--accent2); }
+  .co2-btn:active { transform: scale(.97); }
+  .co2-btn .activity-icon { font-size: 20px; }
+  .co2-btn .activity-val {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--accent2);
+  }
+  .co2-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    font-family: var(--mono); font-size: 11px;
+    padding: 7px 18px; cursor: pointer;
+    border-radius: 4px; letter-spacing: .08em;
+    transition: all .2s;
+  }
+  .co2-reset:hover { border-color: var(--red); color: var(--red); }
+  .co2-comparison {
+    font-size: 15px; color: var(--text2);
+    text-align: center; font-style: italic;
+    min-height: 24px; transition: all .3s;
+  }
+
+  /* ── DEBATE ── */
+  .debate-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 24px; max-width: 900px; width: 100%;
+  }
+  .debate-side {
+    border-radius: 8px; padding: 28px 28px;
+    opacity: 0; transition: opacity .4s ease, transform .4s ease;
+  }
+  .debate-side.pro {
+    background: rgba(57,255,20,.06);
+    border: 1px solid rgba(57,255,20,.3);
+    transform: translateX(-20px);
+  }
+  .debate-side.con {
+    background: rgba(255,71,87,.06);
+    border: 1px solid rgba(255,71,87,.3);
+    transform: translateX(20px);
+  }
+  .debate-side.shown { opacity: 1; transform: translateX(0); }
+  .debate-title {
+    font-family: var(--mono); font-size: 12px;
+    letter-spacing: .12em; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .debate-side.pro .debate-title { color: var(--accent3); }
+  .debate-side.con .debate-title { color: var(--red); }
+  .debate-item {
+    font-size: 15px; color: var(--text2);
+    line-height: 1.6; margin-bottom: 10px;
+    padding-left: 16px; position: relative;
+  }
+  .debate-item::before {
+    content: '→'; position: absolute; left: 0;
+    color: var(--text3);
+  }
+
+  /* ── TIMELINE ── */
+  .timeline {
+    display: flex; flex-direction: column;
+    gap: 0; max-width: 700px; width: 100%;
+    position: relative;
+  }
+  .tl-item {
+    display: flex; gap: 20px; align-items: flex-start;
+    padding-bottom: 24px; position: relative;
+    opacity: 0; transform: translateX(-16px);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .tl-item.shown { opacity: 1; transform: translateX(0); }
+  .tl-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0;
+    margin-top: 5px; position: relative;
+  }
+  .tl-dot::after {
+    content: ''; position: absolute;
+    left: 5px; top: 12px;
+    width: 2px; height: calc(100% + 18px);
+    background: var(--border);
+  }
+  .tl-item:last-child .tl-dot::after { display: none; }
+  .tl-content {}
+  .tl-tag {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--accent); letter-spacing: .1em;
+    margin-bottom: 4px;
+  }
+  .tl-text { font-size: 16px; color: var(--text2); line-height: 1.55; }
+  .tl-text strong { color: var(--text); }
+
+  /* ── TÍTULO GRANDE DE PORTADA ── */
+  .hero {
+    text-align: center; max-width: 900px;
+  }
+  .hero-sub {
+    font-family: var(--mono); font-size: 13px;
+    letter-spacing: .15em; color: var(--text3);
+    text-transform: uppercase; margin-bottom: 24px;
+  }
+  .hero-tag {
+    display: inline-block;
+    background: rgba(0,229,255,.1);
+    border: 1px solid rgba(0,229,255,.3);
+    color: var(--accent);
+    font-family: var(--mono); font-size: 12px;
+    letter-spacing: .1em; padding: 6px 18px;
+    border-radius: 3px; margin-top: 28px;
+  }
+
+  /* ── BADGE DE BIMESTRE ── */
+  .bimester-badge {
+    position: fixed; top: 28px; left: 40px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--text3); letter-spacing: .1em;
+    z-index: 100;
+  }
+  .bimester-badge span { color: var(--accent2); }
+
+  /* ── CONEXIÓN CON TP ── */
+  .tp-connection {
+    background: rgba(255,214,0,.05);
+    border: 1px solid rgba(255,214,0,.25);
+    border-left: 4px solid var(--warn);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 28px;
+    max-width: 780px; width: 100%;
+  }
+  .tp-tag {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--warn); letter-spacing: .12em;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  .tp-text { font-size: 16px; color: var(--text2); line-height: 1.6; }
+  .tp-text strong { color: var(--text); }
+
+  /* ── ANIMACIONES ── */
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .5; }
+  }
+  .blink { animation: pulse 2s ease infinite; }
+
+  /* ── HINT TECLADO ── */
+  .key-hint {
+    position: fixed; bottom: 32px; left: 40px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--text3); letter-spacing: .07em;
+    z-index: 100;
+  }
+  .key {
+    display: inline-block;
+    border: 1px solid var(--border);
+    border-radius: 3px; padding: 1px 7px;
+    margin: 0 2px; font-size: 11px;
+  }
+
+  /* scrollbar hide */
+  ::-webkit-scrollbar { display: none; }
+
+  /* ── LAYOUT HELPERS ── */
+  .col { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; }
+  .row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  .mt { margin-top: 16px; }
+  .center { text-align: center; }
+  .w100 { width: 100%; max-width: 900px; }
+
+  .tag-inline {
+    font-family: var(--mono); font-size: 12px;
+    background: rgba(0,229,255,.1); color: var(--accent);
+    padding: 2px 10px; border-radius: 3px;
+    letter-spacing: .05em; display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<div class="bimester-badge">TI 4.° AÑO &nbsp;|&nbsp; <span>BIMESTRE 1</span></div>
+<div class="slide-num" id="slideNum">01 / 09</div>
+<div class="key-hint">
+  <span class="key">←</span><span class="key">→</span> navegar &nbsp;|&nbsp; <span class="key">ESPACIO</span> revelar
+</div>
+
+<div class="slides" id="slides">
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 1 — PORTADA
+  ══════════════════════════════════════════ -->
+  <div class="slide active" id="s1">
+    <div class="hero">
+      <div class="hero-sub">Clase 5 · Tecnologías de la Información</div>
+      <h1><span class="hl">Internet</span> y consumo<br>energético</h1>
+      <p class="lead mt" style="text-align:center;margin:0 auto;">
+        ¿Cuánto contamina la tecnología que usamos todos los días?
+      </p>
+      <div class="hero-tag blink">▶ PRESIONÁ → PARA COMENZAR</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 2 — CONEXIÓN CON EL TP
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s2">
+    <div class="col">
+      <h2 style="text-align:center;">Lo que ya sabemos</h2>
+      <div class="tp-connection">
+        <div class="tp-tag">🔗 Conexión con el TP de basura electrónica</div>
+        <p class="tp-text">
+          En el Trabajo Práctico investigaron qué pasa con los dispositivos 
+          cuando se rompen o se descartan.<br><br>
+          Hoy vamos a ver <strong>el otro lado del problema</strong>: 
+          qué impacto tiene la tecnología <strong>mientras la usamos</strong>.<br><br>
+          Spoiler: también contamina. Y mucho más de lo que parece.
+        </p>
+      </div>
+      <div class="row">
+        <div class="card" style="padding:16px 24px;text-align:center;">
+          <div style="font-size:28px;margin-bottom:6px;">🗑️</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--accent2);">LO QUE ESTUDIAMOS</div>
+          <div style="font-size:14px;color:var(--text2);margin-top:4px;">Residuos electrónicos</div>
+        </div>
+        <div style="font-size:24px;color:var(--text3);">+</div>
+        <div class="card" style="padding:16px 24px;text-align:center;border-color:var(--accent);">
+          <div style="font-size:28px;margin-bottom:6px;">⚡</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--accent);">LO QUE VEMOS HOY</div>
+          <div style="font-size:14px;color:var(--text2);margin-top:4px;">Consumo energético</div>
+        </div>
+        <div style="font-size:24px;color:var(--text3);">=</div>
+        <div class="card" style="padding:16px 24px;text-align:center;border-color:var(--accent3);">
+          <div style="font-size:28px;margin-bottom:6px;">🌍</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--accent3);">EL CUADRO COMPLETO</div>
+          <div style="font-size:14px;color:var(--text2);margin-top:4px;">Impacto real de la tech</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 3 — PREGUNTA ACTIVADORA
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s3">
+    <div class="col">
+      <div class="question-box">
+        <div class="question-text">
+          ¿Cuánta energía consume Netflix<br>reproduciendo video durante 1 día?
+        </div>
+        <button class="reveal-btn" onclick="reveal('ans3')">▶ Revelar respuesta</button>
+        <div class="answer-box" id="ans3">
+          <p class="answer-text">
+            Netflix consume aproximadamente <strong>451,000 MWh por día</strong> — 
+            suficiente para abastecer a más de 15 millones de hogares argentinos durante una hora.<br><br>
+            Cada hora de streaming emite unos <strong>36 gramos de CO₂</strong>. 
+            Parece poco... hasta que lo multiplicás por 200 millones de suscriptores.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 4 — ¿QUÉ ES UN CENTRO DE DATOS?
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s4">
+    <div class="col">
+      <h2 style="text-align:center;">¿Qué pasa cuando mandás un mensaje?</h2>
+      <div class="flow" id="flow4">
+        <div class="flow-node shown" style="transition-delay:.0s">
+          <div class="flow-node-icon">📱</div>
+          <div class="flow-node-title">VOS</div>
+          <div class="flow-node-text">Mandás el mensaje desde tu celular</div>
+        </div>
+        <div class="flow-arrow" id="fa1">→</div>
+        <div class="flow-node" id="fn2" style="transition-delay:.15s">
+          <div class="flow-node-icon">🌐</div>
+          <div class="flow-node-title">INTERNET</div>
+          <div class="flow-node-text">Viaja por fibra óptica y routers</div>
+        </div>
+        <div class="flow-arrow" id="fa2">→</div>
+        <div class="flow-node highlight" id="fn3" style="transition-delay:.3s">
+          <div class="flow-node-icon">🏭</div>
+          <div class="flow-node-title">DATA CENTER</div>
+          <div class="flow-node-text">Miles de PCs en un galpón que <strong style="color:var(--accent2)">nunca se apagan</strong></div>
+        </div>
+        <div class="flow-arrow" id="fa3">→</div>
+        <div class="flow-node" id="fn4" style="transition-delay:.45s">
+          <div class="flow-node-icon">❄️</div>
+          <div class="flow-node-title">REFRIGERACIÓN</div>
+          <div class="flow-node-text">Aire acondicionado 24/7 para que no se quemen</div>
+        </div>
+        <div class="flow-arrow" id="fa4">→</div>
+        <div class="flow-node" id="fn5" style="transition-delay:.6s">
+          <div class="flow-node-icon">⚡</div>
+          <div class="flow-node-title">ELECTRICIDAD</div>
+          <div class="flow-node-text">Consume energía constante — a veces de combustibles fósiles</div>
+        </div>
+      </div>
+      <button class="stat-reveal-btn" id="flowBtn" onclick="revealFlow()">▶ Mostrar el recorrido completo</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 5 — DATOS IMPACTANTES
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s5">
+    <div class="col">
+      <h2 style="text-align:center;">La escala del problema</h2>
+      <div class="stat-grid" id="statGrid">
+        <div class="stat-card" onclick="revealStat(0)">
+          <div class="stat-num cyan" id="stat0num">?</div>
+          <div class="stat-label" id="stat0lbl">La industria digital representa X% de las emisiones globales de CO₂</div>
+        </div>
+        <div class="stat-card" onclick="revealStat(1)">
+          <div class="stat-num orange" id="stat1num">?</div>
+          <div class="stat-label" id="stat1lbl">Emisiones por hora de streaming de video</div>
+        </div>
+        <div class="stat-card" onclick="revealStat(2)">
+          <div class="stat-num green" id="stat2num">?</div>
+          <div class="stat-label" id="stat2lbl">CO₂ que genera enviar un email con adjunto</div>
+        </div>
+        <div class="stat-card" onclick="revealStat(3)">
+          <div class="stat-num warn" id="stat3num">?</div>
+          <div class="stat-label" id="stat3lbl">Electricidad anual consumida solo por Bitcoin</div>
+        </div>
+      </div>
+      <p class="lead center" style="font-size:14px;color:var(--text3);">
+        Hacé clic en cada tarjeta para revelar el dato
+      </p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 6 — CONTADOR DE HUELLA DE CARBONO
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s6">
+    <div class="col">
+      <h2 style="text-align:center;">¿Cuánto CO₂ generaste esta mañana?</h2>
+      <div class="counter-wrap">
+        <div>
+          <div class="co2-display" id="co2count">0</div>
+          <div class="co2-unit">gramos de CO₂</div>
+        </div>
+        <div class="co2-comparison" id="co2compare">Sumá tus actividades digitales de la mañana →</div>
+        <div class="co2-activities">
+          <button class="co2-btn" onclick="addCO2(36, this)">
+            <span class="activity-icon">▶️</span>
+            <span>Video 1 hora</span>
+            <span class="activity-val">+36g</span>
+          </button>
+          <button class="co2-btn" onclick="addCO2(50, this)">
+            <span class="activity-icon">📎</span>
+            <span>Email con adjunto</span>
+            <span class="activity-val">+50g</span>
+          </button>
+          <button class="co2-btn" onclick="addCO2(0.3, this)">
+            <span class="activity-icon">💬</span>
+            <span>WhatsApp (texto)</span>
+            <span class="activity-val">+0.3g</span>
+          </button>
+          <button class="co2-btn" onclick="addCO2(10, this)">
+            <span class="activity-icon">📷</span>
+            <span>30 min de Instagram</span>
+            <span class="activity-val">+10g</span>
+          </button>
+          <button class="co2-btn" onclick="addCO2(2.5, this)">
+            <span class="activity-icon">🔍</span>
+            <span>Búsqueda en Google</span>
+            <span class="activity-val">+2.5g</span>
+          </button>
+          <button class="co2-btn" onclick="addCO2(15, this)">
+            <span class="activity-icon">🎵</span>
+            <span>1 hora de Spotify</span>
+            <span class="activity-val">+15g</span>
+          </button>
+          <button class="co2-btn" onclick="addCO2(8, this)">
+            <span class="activity-icon">🎮</span>
+            <span>1 hora online gaming</span>
+            <span class="activity-val">+8g</span>
+          </button>
+          <button class="co2-btn" onclick="addCO2(0.1, this)">
+            <span class="activity-icon">📧</span>
+            <span>Email sin adjunto</span>
+            <span class="activity-val">+0.1g</span>
+          </button>
+        </div>
+        <button class="co2-reset" onclick="resetCO2()">↺ REINICIAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 7 — DEBATE
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s7">
+    <div class="col">
+      <div class="question-box" style="margin-bottom:20px;">
+        <div class="question-text" style="font-size:clamp(20px,2.5vw,32px);">
+          Ahora que saben esto...<br>
+          ¿deberían dejar de usar internet?
+        </div>
+        <button class="reveal-btn" onclick="revealDebate()">▶ Ver las dos perspectivas</button>
+      </div>
+      <div class="debate-grid" id="debateGrid" style="display:none;">
+        <div class="debate-side pro" id="debatePro">
+          <div class="debate-title">✓ Lo que está bien</div>
+          <div class="debate-item">No se trata de dejar de usar, sino de usar con conciencia.</div>
+          <div class="debate-item">Empresas como Google y Microsoft ya usan 100% energía renovable en sus data centers.</div>
+          <div class="debate-item">La solución técnica existe: energías renovables pueden alimentar toda la infraestructura digital.</div>
+          <div class="debate-item">La información y la conectividad tienen valor real para la sociedad.</div>
+        </div>
+        <div class="debate-side con" id="debugCon">
+          <div class="debate-title">⚠ Lo que hay que cambiar</div>
+          <div class="debate-item">La mayoría de los data centers del mundo siguen usando electricidad de combustibles fósiles.</div>
+          <div class="debate-item">El consumo digital crece más rápido que la adopción de renovables.</div>
+          <div class="debate-item">Las soluciones individuales no alcanzan: se necesitan políticas y cambios estructurales.</div>
+          <div class="debate-item">La obsolescencia programada genera más basura electrónica que lo necesario.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 8 — CONEXIÓN CON ENERGÍAS RENOVABLES
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s8">
+    <div class="col">
+      <h2 style="text-align:center;max-width:700px;">Las energías renovables<br>no son solo para casas</h2>
+      <div class="timeline" id="timeline8">
+        <div class="tl-item" id="tl1">
+          <div class="tl-dot"></div>
+          <div class="tl-content">
+            <div class="tl-tag">PROBLEMA</div>
+            <div class="tl-text">Los centros de datos consumen electricidad equivalente a países enteros. Si esa energía viene de carbón o gas, contamina masivamente.</div>
+          </div>
+        </div>
+        <div class="tl-item" id="tl2">
+          <div class="tl-dot" style="background:var(--accent2)"></div>
+          <div class="tl-content">
+            <div class="tl-tag" style="color:var(--accent2)">SOLUCIÓN POSIBLE</div>
+            <div class="tl-text"><strong>Paneles solares y turbinas eólicas</strong> pueden alimentar esos mismos centros de datos. Google ya tiene compromisos de operar con 100% energía libre de carbono.</div>
+          </div>
+        </div>
+        <div class="tl-item" id="tl3">
+          <div class="tl-dot" style="background:var(--accent3)"></div>
+          <div class="tl-content">
+            <div class="tl-tag" style="color:var(--accent3)">LO QUE VIENE</div>
+            <div class="tl-text">La próxima clase van a investigar en grupos: basura electrónica, consumo energético, energías renovables en tecnología, y legislación en Argentina. <strong>Todo conectado.</strong></div>
+          </div>
+        </div>
+      </div>
+      <button class="stat-reveal-btn" id="tlBtn" onclick="revealTimeline()">▶ Ver el camino completo</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 9 — CIERRE
+  ══════════════════════════════════════════ -->
+  <div class="slide" id="s9">
+    <div class="col center">
+      <h2>Tu tarea para la próxima clase</h2>
+      <div class="card accent-top w100" style="text-align:left;max-width:780px;">
+        <p style="font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.1em;margin-bottom:16px;">ACTIVIDAD EN GOOGLE DOCS O CUADERNO</p>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <span style="font-family:var(--mono);color:var(--accent);font-size:14px;flex-shrink:0;">01.</span>
+            <span style="font-size:15px;color:var(--text2);">Hacé una lista de todo lo que hiciste con tecnología HOY antes de llegar a la escuela.</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <span style="font-family:var(--mono);color:var(--accent);font-size:14px;flex-shrink:0;">02.</span>
+            <span style="font-size:15px;color:var(--text2);">Al lado de cada actividad: ¿usaste internet? ¿Cuánto tiempo aproximadamente?</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <span style="font-family:var(--mono);color:var(--accent);font-size:14px;flex-shrink:0;">03.</span>
+            <span style="font-size:15px;color:var(--text2);">Buscá en Google <span style="color:var(--accent);">"huella de carbono digital [actividad]"</span> para al menos 3 de tus actividades.</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <span style="font-family:var(--mono);color:var(--accent);font-size:14px;flex-shrink:0;">04.</span>
+            <span style="font-size:15px;color:var(--text2);">Calculá (estimado): ¿cuántos gramos de CO₂ generaste esa mañana?</span>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <span style="font-family:var(--mono);color:var(--accent);font-size:14px;flex-shrink:0;">05.</span>
+            <span style="font-size:15px;color:var(--text2);">¿Te sorprendió el resultado? ¿Por qué sí o por qué no?</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /slides -->
+
+<!-- ── NAVEGACIÓN ── -->
+<nav class="nav">
+  <button class="nav-btn" id="btnPrev" onclick="prevSlide()" disabled>← ANTERIOR</button>
+  <span class="progress" id="progressDots"></span>
+  <button class="nav-btn" id="btnNext" onclick="nextSlide()">SIGUIENTE →</button>
+</nav>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────
+let current = 0;
+const totalSlides = 9;
+
+// ── SLIDES ────────────────────────────────────────────────────────
+function goTo(n) {
+  const slides = document.querySelectorAll('.slide');
+  slides[current].classList.remove('active');
+  current = Math.max(0, Math.min(n, totalSlides - 1));
+  slides[current].classList.add('active');
+  document.getElementById('slideNum').textContent =
+    String(current + 1).padStart(2,'0') + ' / ' + String(totalSlides).padStart(2,'0');
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === totalSlides - 1;
+  updateDots();
+
+  // Auto-trigger animations on enter
+  if (current === 3) initFlow();
+  if (current === 7) initTimeline();
+}
+
+function nextSlide() { goTo(current + 1); }
+function prevSlide() { goTo(current - 1); }
+
+// Teclado
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); prevSlide(); }
+});
+
+// Dots
+function updateDots() {
+  const container = document.getElementById('progressDots');
+  container.innerHTML = '';
+  for (let i = 0; i < totalSlides; i++) {
+    const d = document.createElement('span');
+    d.style.cssText = `
+      display:inline-block; width:${i===current?18:6}px; height:6px;
+      border-radius:3px; margin:0 3px;
+      background:${i===current?'var(--accent)':'var(--border)'};
+      transition:all .3s ease;
+    `;
+    container.appendChild(d);
+  }
+}
+updateDots();
+
+// ── REVEAL ANSWER ─────────────────────────────────────────────────
+function reveal(id) {
+  const box = document.getElementById(id);
+  box.classList.add('visible');
+  event.target.style.display = 'none';
+}
+
+// ── FLOW DIAGRAM ──────────────────────────────────────────────────
+let flowInit = false;
+function initFlow() {
+  if (flowInit) return;
+  flowInit = true;
+}
+function revealFlow() {
+  const nodes = ['fn2','fn3','fn4','fn5'];
+  const arrows = ['fa1','fa2','fa3','fa4'];
+  nodes.forEach((id, i) => {
+    setTimeout(() => {
+      document.getElementById(id)?.classList.add('shown');
+      if(arrows[i]) document.getElementById(arrows[i])?.classList.add('shown');
+    }, i * 300);
+  });
+  document.getElementById('flowBtn').style.display = 'none';
+}
+
+// ── STATS ─────────────────────────────────────────────────────────
+const statData = [
+  { num: '4%',    label: 'de las emisiones globales de CO₂ genera la industria digital — igual que la aviación' },
+  { num: '36g',   label: 'de CO₂ emite cada hora de streaming de video' },
+  { num: '50g',   label: 'de CO₂ genera enviar un email con archivo adjunto' },
+  { num: '>ARG',  label: 'Bitcoin consume más electricidad anual que Argentina entera' },
+];
+const statRevealed = [false, false, false, false];
+
+function revealStat(i) {
+  if (statRevealed[i]) return;
+  statRevealed[i] = true;
+  document.getElementById('stat'+i+'num').textContent = statData[i].num;
+  document.getElementById('stat'+i+'lbl').textContent = statData[i].label;
+  document.querySelectorAll('.stat-card')[i].classList.add('shown');
+}
+
+// Init stat cards visible but with ? values
+document.querySelectorAll('.stat-card').forEach(c => c.classList.add('shown'));
+
+// ── CO2 COUNTER ───────────────────────────────────────────────────
+let co2total = 0;
+const comparisons = [
+  [0,    'Sumá tus actividades digitales de la mañana →'],
+  [10,   '10g: como encender una lamparita LED por 1 hora'],
+  [50,   '50g: como hervir 250ml de agua'],
+  [100,  '100g: como manejar 1 km en auto nafta'],
+  [250,  '250g: equivalente a producir 1 hoja de papel'],
+  [500,  '500g: medio litro de CO₂ — ya se nota en el ambiente'],
+  [1000, '¡1 kg de CO₂! Como cargar el celular 1.300 veces'],
+  [2000, '2 kg — como un vuelo doméstico de 10 minutos'],
+];
+
+function addCO2(val, btn) {
+  co2total += val;
+  const display = document.getElementById('co2count');
+  display.textContent = co2total % 1 === 0 ? co2total : co2total.toFixed(1);
+  display.style.animation = 'none';
+  display.offsetHeight;
+  display.style.animation = 'fadeSlideUp .25s ease';
+
+  // Comparación contextual
+  let msg = comparisons[0][1];
+  for (const [threshold, text] of comparisons) {
+    if (co2total >= threshold) msg = text;
+  }
+  document.getElementById('co2compare').textContent = msg;
+
+  // Flash btn
+  btn.style.borderColor = 'var(--accent2)';
+  btn.style.color = 'var(--accent2)';
+  setTimeout(() => {
+    btn.style.borderColor = '';
+    btn.style.color = '';
+  }, 400);
+}
+
+function resetCO2() {
+  co2total = 0;
+  document.getElementById('co2count').textContent = '0';
+  document.getElementById('co2compare').textContent = 'Sumá tus actividades digitales de la mañana →';
+}
+
+// ── DEBATE ────────────────────────────────────────────────────────
+function revealDebate() {
+  document.getElementById('debateGrid').style.display = 'grid';
+  setTimeout(() => document.getElementById('debatePro').classList.add('shown'), 50);
+  setTimeout(() => document.getElementById('debugCon').classList.add('shown'), 200);
+  event.target.style.display = 'none';
+}
+
+// ── TIMELINE ─────────────────────────────────────────────────────
+let tlInit = false;
+function initTimeline() {}
+function revealTimeline() {
+  ['tl1','tl2','tl3'].forEach((id, i) => {
+    setTimeout(() => document.getElementById(id)?.classList.add('shown'), i * 300);
+  });
+  document.getElementById('tlBtn').style.display = 'none';
+}
+</script>
+</body>
+</html>
